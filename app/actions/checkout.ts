@@ -14,7 +14,7 @@ export async function startCheckout(slug: string) {
 
   // Server actions are public endpoints, so check the argument: the slug ends
   // up in Stripe's redirect URLs.
-  if (!getArticle(slug)) throw new Error(`unknown article: ${slug}`);
+  if (!(await getArticle(slug))) throw new Error(`unknown article: ${slug}`);
 
   const priceId = process.env.STRIPE_PRICE_ID;
   if (!priceId) throw new Error("STRIPE_PRICE_ID is not set");

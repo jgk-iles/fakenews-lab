@@ -45,7 +45,7 @@ export default async function ArticlePage({
 }: PageProps<"/article/[slug]">) {
   const { slug } = await params;
 
-  const article = getArticle(slug);
+  const article = await getArticle(slug);
   if (!article) notFound();
 
   // Two separate questions, answered in order, and worth keeping separate:

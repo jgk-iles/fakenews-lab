@@ -1,0 +1,52 @@
+# The newsroom: writes a new satirical article with Claude and files it in Sanity.
+# The website reads Sanity, so each run's article appears on the front page
+# within about a minute (lib/cms.ts revalidates every 60s).
+#
+# Repository secrets needed (Settings → Secrets and variables → Actions):
+#   ANTHROPIC_API_KEY    Claude API key
+#   SANITY_PROJECT_ID    Sanity project id
+#   SANITY_WRITE_TOKEN   Sanity API token with the Editor role
+# Optional repository variables: SANITY_DATASET (default "production"),
+#   NEWSROOM_MODEL (default claude-haiku-5-5).
+
+name: Newsroom
+
+on:
+  schedule:
+    # Every 6 hours, at 07:17, 13:17, 19:17 and 01:17 UTC. GitHub can start
+    # scheduled runs a few minutes late, and pauses them on repos with no
+    # activity for 60 days.
+    - cron: "17 1,7,13,19 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "How many articles to write"
+        default: "1"
+
+concurrency:
+  group: newsroom
+  cancel-in-progress: false
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: newsroom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: newsroom/package-lock.json
+      - run: npm ci
+      - run: node generate.ts --count "${COUNT}"
+        env:
+          COUNT: ${{ inputs.count || '1' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SANITY_PROJECT_ID: ${{ secrets.SANITY_PROJECT_ID }}
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          SANITY_DATASET: ${{ vars.SANITY_DATASET || 'production' }}
+          NEWSROOM_MODEL: ${{ vars.NEWSROOM_MODEL || 'claude-haiku-5-5' }}

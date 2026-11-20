@@ -1,0 +1,21 @@
+{
+  "name": "fakenews-newsroom",
+  "private": true,
+  "type": "module",
+  "description": "Scheduled writer: drafts a satirical article with Claude and files it in Sanity.",
+  "scripts": {
+    "generate": "node generate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2"
+  }
+}
