@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import ManageBillingButton from "@/components/ManageBillingButton";
+import SignInMethods from "@/components/SignInMethods";
 import { getEntitlement } from "@/lib/entitlements";
 import { getStripeCustomerId } from "@/lib/db";
 
@@ -76,6 +77,8 @@ export default async function AccountPage() {
           You haven&apos;t subscribed yet. Open any article to subscribe.
         </p>
       )}
+
+      <SignInMethods />
     </div>
   );
 }

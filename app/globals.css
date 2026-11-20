@@ -480,3 +480,49 @@ code {
    button per row, Google first since most readers have it. */
 .cl-socialButtons { grid-template-columns: 1fr !important; }
 .cl-socialButtonsBlockButton__google { order: -1; }
+
+/* ── Account: sign-in methods ─────────────────────────────────────────────── */
+
+.methods { margin-top: 2.6rem; }
+
+.methods-heading {
+  margin: 0 0 0.9rem;
+  font-size: 1.35rem;
+  letter-spacing: -0.012em;
+}
+
+.methods-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+.methods-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.5rem;
+}
+
+.methods-list li + li { border-top: 1px solid var(--rule); }
+
+.methods-list li > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.methods-list li span:not(.pill) {
+  color: var(--ink-faint);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.methods-list .btn { flex-shrink: 0; }
+.methods-list .btn:disabled { opacity: 0.6; cursor: wait; }
