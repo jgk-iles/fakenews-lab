@@ -1,0 +1,87 @@
+"use client";
+
+import { SignUpButton } from "@clerk/nextjs";
+import { PAYWALL_COPY, type EntitlementReason } from "@/lib/entitlement-shared";
+import { useEffect } from "react";
+import { usePostHog } from "@posthog/next";
+import { startCheckout } from "@/app/actions/checkout";
+
+/**
+ * Paywall presentation only: the server must withhold the paid article body.
+ * Never gate real text with CSS hiding or blur.
+ *
+ * The CTA calls startCheckout(slug), an authenticated server action that creates
+ * a Stripe subscription Checkout session with client_reference_id set to the
+ * Clerk userId and success/cancel URLs pointing back to the article.
+ *
+ * In the verified checkout.session.completed webhook, use client_reference_id
+ * to credit the user and store the Stripe customer ID for later billing events.
+ * Never grant access based on the success redirect alone.
+ */
+export default function Paywall({
+  reason,
+  slug,
+}: {
+  reason: EntitlementReason;
+  slug: string;
+}) {
+  const posthog = usePostHog();
+  const copy = PAYWALL_COPY[reason];
+  const needsAccount = reason === "signed_out";
+
+  useEffect(() => {
+    if (reason === "lookup_failed") return;
+    posthog.capture("paywall_shown", { slug, reason });
+  }, [posthog, slug, reason]);
+
+  function onSubscribe() {
+    // This event is the denominator of your conversion rate. Fire it before
+    // navigating away, not after — the redirect to Stripe will unload the page.
+
+    // Signed out: the surrounding <SignUpButton> opens the sign-up modal. It
+    // still runs this handler first, and startCheckout would throw without a
+    // user, so stop here.
+    posthog.capture("subscribe_clicked", { slug, reason });
+    if (needsAccount) return;
+
+    startCheckout(slug);
+  }
+
+  function onRetry() {
+    window.location.reload();
+  }
+
+  return (
+    <aside className="paywall" aria-labelledby="paywall-heading">
+      <div className="paywall-fade" aria-hidden="true" />
+
+      <div className="paywall-inner">
+        <span className="kicker">Subscribers only</span>
+        <h2 id="paywall-heading">{copy.heading}</h2>
+        <p className="paywall-detail">{copy.detail}</p>
+
+        {needsAccount ? (
+          <SignUpButton mode="modal">
+            <button className="btn btn-solid btn-lg" onClick={onSubscribe}>
+              {copy.cta}
+            </button>
+          </SignUpButton>
+        ) : (
+          <button
+            className="btn btn-solid btn-lg"
+            onClick={reason === "lookup_failed" ? onRetry : onSubscribe}
+          >
+            {copy.cta}
+          </button>
+        )}
+
+        <p className="paywall-fineprint">
+          £6 a month. Cancel any time.{" "}
+          <span className="debug">
+            (reason: <code>{reason}</code>)
+          </span>
+        </p>
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import SignOut from "./SignOut";
+
+const SECTIONS = ["Politics", "Business", "Technology", "Science", "Culture"];
+
+export default function Masthead() {
+  return (
+    <header className="masthead">
+      <div className="masthead-bar">
+        <Link href="/" className="wordmark">
+          The Daily Fabrication
+        </Link>
+
+        <nav className="masthead-actions">
+          {/*
+            Clerk's control components. Note this is `<Show when="...">` — the
+            older `<SignedIn>` / `<SignedOut>` components you'll see in most
+            tutorials are the previous API.
+          */}
+          <Show when="signed-out">
+            <SignInButton mode="modal">
+              <button className="btn btn-quiet">Sign in</button>
+            </SignInButton>
+            <SignUpButton mode="modal">
+              <button className="btn btn-solid">Subscribe</button>
+            </SignUpButton>
+          </Show>
+
+          <Show when="signed-in">
+            <Link href="/account" className="btn btn-quiet">
+              Account
+            </Link>
+            <UserButton />
+            <SignOut />
+          </Show>
+        </nav>
+      </div>
+
+      <nav className="sections">
+        {SECTIONS.map((s) => (
+          <span key={s} className="section-link">
+            {s}
+          </span>
+        ))}
+      </nav>
+    </header>
+  );
+}
