@@ -5,6 +5,7 @@ import { getEntitlement } from "@/lib/entitlements";
 import Masthead from "@/components/Masthead";
 import PastDueBanner from "@/components/PastDueBanner";
 import PostHogIdentify from "@/components/PostHogIdentify";
+import { appearance, localization } from "@/lib/clerk-appearance";
 import "./globals.css";
 import { PostHogProvider, PostHogPageView } from "@posthog/next";
 
@@ -25,7 +26,7 @@ export default async function RootLayout({
       <body>
         <PostHogProvider clientOptions={{ api_host: "/ingest" }} bootstrapFlags>
           <PostHogPageView captureRouteTemplate />
-          <ClerkProvider>
+          <ClerkProvider appearance={appearance} localization={localization}>
             <PostHogIdentify />
             <Masthead />
             {isPastDue && <PastDueBanner />}

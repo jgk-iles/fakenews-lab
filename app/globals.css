@@ -420,3 +420,63 @@ code {
   font-size: 0.95rem;
   padding: 0.65rem 1.6rem;
 }
+
+/* ── Sign in / sign up ────────────────────────────────────────────────────── */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  gap: 3rem 4.5rem;
+  align-items: start;
+  max-width: 62rem;
+  margin: 1.5rem auto 0;
+}
+
+.auth-pitch {
+  padding-top: 0.4rem;
+  border-top: 3px solid var(--ink);
+}
+
+.auth-pitch .kicker { margin-top: 1rem; }
+
+.auth-headline {
+  margin: 0 0 1.6rem;
+  font-size: clamp(1.9rem, 4.2vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+.auth-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+  max-width: 34ch;
+}
+
+.auth-points li {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.auth-points strong { color: var(--ink); }
+
+/* Form column. Reserves height so the page doesn't jump while Clerk loads. */
+.auth-form { min-height: 26rem; }
+
+@media (max-width: 760px) {
+  .auth { grid-template-columns: 1fr; gap: 2rem; margin-top: 0; }
+  /* On a phone the form comes first; the pitch is a footnote below it. */
+  .auth-form { order: -1; min-height: 0; }
+  .auth-headline { font-size: 1.6rem; }
+}
+
+/* Clerk social buttons. `cl-socialButtons` is a locked element (the
+   appearance prop can't restyle it), so plain CSS does it: one full-width
+   button per row, Google first since most readers have it. */
+.cl-socialButtons { grid-template-columns: 1fr !important; }
+.cl-socialButtonsBlockButton__google { order: -1; }

@@ -18,6 +18,10 @@ export default function Masthead() {
             older `<SignedIn>` / `<SignedOut>` components you'll see in most
             tutorials are the previous API.
           */}
+          {/*
+            Modal mode: sign-in pops over the current page, themed by the
+            appearance on <ClerkProvider>, so the reader never leaves it.
+          */}
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button className="btn btn-quiet">Sign in</button>

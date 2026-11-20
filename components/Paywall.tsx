@@ -38,7 +38,7 @@ export default function Paywall({
     // This event is the denominator of your conversion rate. Fire it before
     // navigating away, not after — the redirect to Stripe will unload the page.
 
-    // Signed out: the surrounding <SignUpButton> opens the sign-up modal. It
+    // Signed out: the surrounding <SignUpButton mode="modal"> opens the sign-up modal. It
     // still runs this handler first, and startCheckout would throw without a
     // user, so stop here.
     posthog.capture("subscribe_clicked", { slug, reason });
