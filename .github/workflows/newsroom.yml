@@ -17,10 +17,6 @@ on:
     # scheduled runs a few minutes late, and pauses them on repos with no
     # activity for 60 days.
     - cron: "17 1,7,13,19 * * *"
-  # TEMPORARY: run once on push to the feature branch, to test before merging.
-  push:
-    branches: [claude/keen-shannon-9fyh90]
-    paths: [".github/workflows/newsroom.yml"]
   workflow_dispatch:
     inputs:
       count:
