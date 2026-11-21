@@ -15,8 +15,9 @@ import type { Article } from "@/lib/seed-articles";
  * anyone can run `*[_type == "article"].body` against the API and read every
  * paywalled paragraph without going near this site, and the gate in
  * app/article/[slug]/page.tsx stops meaning anything. So the dataset is
- * private, and every query carries SANITY_READ_TOKEN, a server-only Viewer
- * token. There is no NEXT_PUBLIC_ version of it, on purpose.
+ * private, and every query carries SANITY_API_READ_TOKEN, a server-only Viewer
+ * token (the name the Vercel Sanity integration uses). There is no
+ * NEXT_PUBLIC_ version of it, on purpose.
  *
  * ─── WHAT HAPPENS WHEN IT ISN'T CONFIGURED OR IS DOWN ────────────────────────
  *
@@ -32,7 +33,7 @@ const REVALIDATE_SECONDS = 60;
 
 const projectId = process.env.SANITY_PROJECT_ID;
 const dataset = process.env.SANITY_DATASET ?? "production";
-const token = process.env.SANITY_READ_TOKEN;
+const token = process.env.SANITY_API_READ_TOKEN;
 
 export const cmsConfigured = Boolean(projectId);
 
