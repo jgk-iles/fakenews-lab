@@ -21,7 +21,7 @@ import type { Article } from "@/lib/seed-articles";
  *
  * ─── WHAT HAPPENS WHEN IT ISN'T CONFIGURED OR IS DOWN ────────────────────────
  *
- * The CMS is optional. Without SANITY_PROJECT_ID the site serves only the seed
+ * The CMS is optional. Without SANITY_API_PROJECT_ID the site serves only the seed
  * articles, and if Sanity errors or times out we log it and do the same. A
  * CMS outage costs the newest stories, not the whole front page.
  */
@@ -31,10 +31,10 @@ const API_VERSION = "v2025-02-19";
 /** How long (seconds) a CMS response may be reused. New articles show up within this. */
 const REVALIDATE_SECONDS = 60;
 
-// SANITY_API_* is what the Vercel Sanity integration sets; the plain names
-// work for local .env files.
-const projectId = process.env.SANITY_API_PROJECT_ID ?? process.env.SANITY_PROJECT_ID;
-const dataset = process.env.SANITY_API_DATASET ?? process.env.SANITY_DATASET ?? "production";
+// The names the Vercel Sanity integration sets. `vercel env pull` brings them
+// into .env.local for local development.
+const projectId = process.env.SANITY_API_PROJECT_ID;
+const dataset = process.env.SANITY_API_DATASET ?? "production";
 const token = process.env.SANITY_API_READ_TOKEN;
 
 export const cmsConfigured = Boolean(projectId);
