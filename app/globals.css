@@ -536,7 +536,17 @@ code {
   color: var(--ink-soft);
 }
 
-.paywall-more a { color: var(--accent); }
+.paywall-more a,
+.link-button { color: var(--accent); }
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 .subscribe {
   display: grid;
