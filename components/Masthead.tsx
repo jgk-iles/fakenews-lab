@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
 import SignOut from "./SignOut";
+import { MastheadSignIn, MastheadSubscribe } from "./AuthButtons";
 
 const SECTIONS = ["Politics", "Business", "Technology", "Science", "Culture"];
 
@@ -23,12 +24,8 @@ export default function Masthead() {
             appearance on <ClerkProvider>, so the reader never leaves it.
           */}
           <Show when="signed-out">
-            <SignInButton mode="modal">
-              <button className="btn btn-quiet">Sign in</button>
-            </SignInButton>
-            <SignUpButton mode="modal">
-              <button className="btn btn-solid">Subscribe</button>
-            </SignUpButton>
+            <MastheadSignIn />
+            <MastheadSubscribe />
           </Show>
 
           <Show when="signed-in">

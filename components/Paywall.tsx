@@ -41,8 +41,11 @@ export default function Paywall({
     // Signed out: the surrounding <SignUpButton mode="modal"> opens the sign-up modal. It
     // still runs this handler first, and startCheckout would throw without a
     // user, so stop here.
-    posthog.capture("subscribe_clicked", { slug, reason });
-    if (needsAccount) return;
+    posthog.capture("subscribe_clicked", { slug, reason, source: "paywall" });
+    if (needsAccount) {
+      posthog.capture("auth_modal_opened", { mode: "sign_up", source: "paywall", slug });
+      return;
+    }
 
     startCheckout(slug);
   }

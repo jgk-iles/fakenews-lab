@@ -8,7 +8,7 @@ export default function SignOut() {
   const posthog = usePostHog();
 
   async function handleSignOut() {
-    posthog.capture("sign_out_clicked");
+    posthog.capture("signed_out", { source: "masthead" });
     posthog.reset(); // Reset PostHog state for signed-out users
     await signOut({ redirectUrl: "/" });
   }

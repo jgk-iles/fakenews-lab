@@ -7,6 +7,8 @@ import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { getStripeCustomerId } from "@/lib/db";
 import { getArticle } from "@/lib/articles";
+import { getEntitlement } from "@/lib/entitlements";
+import { getPostHog } from "@/lib/posthog-server";
 
 export async function startCheckout(slug: string) {
   const { userId } = await auth();
@@ -43,8 +45,11 @@ export async function startCheckout(slug: string) {
     },
 
     success_url: `${origin}/article/${slug}?checkout=success`,
-    cancel_url: `${origin}/article/${slug}`,
+    // Marked so the return is distinguishable from an ordinary article visit.
+    cancel_url: `${origin}/article/${slug}?checkout=canceled`,
   });
+
+  await captureCheckoutStarted(userId, slug, priceId, session.id);
   redirect(session.url!);
 }
 
@@ -68,5 +73,35 @@ async function getUsableCustomerId(userId: string): Promise<string | undefined> 
       return undefined;
     }
     throw err;
+  }
+}
+
+// Sent from the server, after Stripe has actually created the session, so it
+// counts checkouts rather than clicks (`subscribe_clicked` is the click).
+// Awaited before redirect(), which ends the action; a failure is logged and
+// never blocks the reader from paying.
+async function captureCheckoutStarted(
+  userId: string,
+  slug: string,
+  priceId: string,
+  checkoutSessionId: string,
+) {
+  try {
+    const [posthog, entitlement] = await Promise.all([
+      getPostHog(),
+      getEntitlement(userId),
+    ]);
+    await posthog.captureImmediate({
+      event: "checkout_started",
+      distinctId: userId,
+      properties: {
+        slug,
+        reason: entitlement.reason,
+        price_id: priceId,
+        stripe_checkout_session_id: checkoutSessionId,
+      },
+    });
+  } catch (err) {
+    console.error("failed to capture checkout_started", checkoutSessionId, err);
   }
 }
