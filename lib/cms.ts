@@ -31,8 +31,10 @@ const API_VERSION = "v2025-02-19";
 /** How long (seconds) a CMS response may be reused. New articles show up within this. */
 const REVALIDATE_SECONDS = 60;
 
-const projectId = process.env.SANITY_PROJECT_ID;
-const dataset = process.env.SANITY_DATASET ?? "production";
+// SANITY_API_* is what the Vercel Sanity integration sets; the plain names
+// work for local .env files.
+const projectId = process.env.SANITY_API_PROJECT_ID ?? process.env.SANITY_PROJECT_ID;
+const dataset = process.env.SANITY_API_DATASET ?? process.env.SANITY_DATASET ?? "production";
 const token = process.env.SANITY_API_READ_TOKEN;
 
 export const cmsConfigured = Boolean(projectId);

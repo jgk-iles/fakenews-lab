@@ -83,7 +83,7 @@ The prompt (`newsroom/generate.ts`) keeps everything fictional: invented people,
 
 1. **Create a Sanity project** at sanity.io/manage (free tier is enough). Use dataset `production` and make it **private** (Datasets → production → Visibility). This matters: a public dataset serves the paywalled `body` to anyone who queries the API.
 2. **Create two API tokens** (API → Tokens): a **Viewer** token for the site, an **Editor** token for the newsroom.
-3. **Site env** (`.env.local`, and Vercel): `SANITY_PROJECT_ID`, `SANITY_DATASET=production`, `SANITY_API_READ_TOKEN=<viewer token>`. The Vercel Marketplace Sanity integration adds these for you, plus `NEXT_PUBLIC_` copies of the project ID and dataset, which the site doesn't use.
+3. **Site env** (`.env.local`, and Vercel): `SANITY_PROJECT_ID`, `SANITY_DATASET=production`, `SANITY_API_READ_TOKEN=<viewer token>`. The Vercel Marketplace Sanity integration sets the equivalents for you (`SANITY_API_PROJECT_ID`, `SANITY_API_DATASET`, `SANITY_API_READ_TOKEN`), and the site reads either name.
 4. **GitHub secrets** (repo Settings → Secrets and variables → Actions): `ANTHROPIC_API_KEY`, `SANITY_PROJECT_ID`, `SANITY_WRITE_TOKEN=<editor token>`. Optional variables: `SANITY_DATASET`, `NEWSROOM_MODEL`.
 5. **First article**: Actions → Newsroom → Run workflow. It shows on the front page within a minute.
 6. **Studio (optional)**: `cd cms && npm install && SANITY_STUDIO_PROJECT_ID=<id> npx sanity deploy` gives editors a hosted Studio.
