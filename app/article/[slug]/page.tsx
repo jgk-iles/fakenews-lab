@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import ArticleBody from "@/components/ArticleBody";
 import ArticleReadTracker from "@/components/ArticleReadTracker";
+import CheckoutReturnTracker from "@/components/CheckoutReturnTracker";
 import Paywall from "@/components/Paywall";
 import { formatPublished, getArticle } from "@/lib/articles";
 import { getEntitlement } from "@/lib/entitlements";
@@ -42,8 +43,12 @@ export const dynamic = "force-dynamic";
 
 export default async function ArticlePage({
   params,
+  searchParams,
 }: PageProps<"/article/[slug]">) {
   const { slug } = await params;
+  const { checkout } = await searchParams;
+  const checkoutOutcome =
+    checkout === "success" || checkout === "canceled" ? checkout : null;
 
   const article = await getArticle(slug);
   if (!article) notFound();
@@ -96,6 +101,10 @@ export default async function ArticlePage({
         </>
       ) : (
         <Paywall reason={entitlement.reason} slug={article.slug} />
+      )}
+
+      {checkoutOutcome && (
+        <CheckoutReturnTracker outcome={checkoutOutcome} slug={article.slug} />
       )}
 
       <hr className="rule" />

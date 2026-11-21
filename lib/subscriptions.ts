@@ -139,6 +139,7 @@ export async function handleCheckoutCompleted(
         currency,
         product_id,
         price_id,
+        $set: { subscription_status: sub.status },
       },
     });
   } catch (error) {
@@ -164,4 +165,22 @@ export async function handleSubscriptionChange(sub: Stripe.Subscription) {
   await ensureUserRow(clerkUserId, customerId);
 
   await upsertSubscription(fresh, clerkUserId);
+  await setSubscriptionStatus(clerkUserId, fresh.status);
+}
+
+// Keeps a `subscription_status` person property in step with the mirror, so
+// funnels and retention can be split by it. A `$set` event updates the person
+// without adding a funnel event (and, unlike identify(), without an $identify).
+// Analytics never fails the webhook: Stripe would retry the whole event.
+async function setSubscriptionStatus(clerkUserId: string, status: string) {
+  try {
+    const posthog = await getPostHog();
+    await posthog.captureImmediate({
+      event: "$set",
+      distinctId: clerkUserId,
+      properties: { $set: { subscription_status: status } },
+    });
+  } catch (error) {
+    console.error("Failed to set subscription_status", clerkUserId, error);
+  }
 }

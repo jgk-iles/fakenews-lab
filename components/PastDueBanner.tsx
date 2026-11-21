@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { openBillingPortal } from "@/app/actions/billing";
 
 export default function PastDueBanner() {
   const [isVisible, setIsVisible] = useState(true);
+  const [isPending, startTransition] = useTransition();
 
   if (!isVisible) return null;
 
@@ -37,10 +38,12 @@ export default function PastDueBanner() {
         <div className="past-due-actions">
           <button
             type="button"
-            onClick={openBillingPortal}
+            // In a transition so the redirect to Stripe isn't an uncaught NEXT_REDIRECT.
+            onClick={() => startTransition(() => openBillingPortal())}
+            disabled={isPending}
             className="btn btn-solid"
           >
-            Renew subscription
+            {isPending ? "Opening billing…" : "Renew subscription"}
           </button>
           <button
             type="button"

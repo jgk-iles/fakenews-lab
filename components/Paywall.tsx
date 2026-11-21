@@ -2,7 +2,7 @@
 
 import { SignUpButton } from "@clerk/nextjs";
 import { PAYWALL_COPY, type EntitlementReason } from "@/lib/entitlement-shared";
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { usePostHog } from "@posthog/next";
 import { startCheckout } from "@/app/actions/checkout";
 
@@ -26,7 +26,11 @@ export default function Paywall({
   slug: string;
 }) {
   const posthog = usePostHog();
+  const [isPending, startTransition] = useTransition();
   const copy = PAYWALL_COPY[reason];
+  // Back to this article after signing up (or in) from the modal, instead of
+  // the front-page fallback, so the reader can go straight on to subscribe.
+  const returnTo = `/article/${slug}`;
   const needsAccount = reason === "signed_out";
 
   useEffect(() => {
@@ -41,10 +45,15 @@ export default function Paywall({
     // Signed out: the surrounding <SignUpButton mode="modal"> opens the sign-up modal. It
     // still runs this handler first, and startCheckout would throw without a
     // user, so stop here.
-    posthog.capture("subscribe_clicked", { slug, reason });
-    if (needsAccount) return;
+    posthog.capture("subscribe_clicked", { slug, reason, source: "paywall" });
+    if (needsAccount) {
+      posthog.capture("auth_modal_opened", { mode: "sign_up", source: "paywall", slug });
+      return;
+    }
 
-    startCheckout(slug);
+    // Inside a transition, so the action's redirect() to Stripe is handled as
+    // a navigation. Called bare, it surfaces as an uncaught NEXT_REDIRECT.
+    startTransition(() => startCheckout(slug));
   }
 
   function onRetry() {
@@ -61,7 +70,11 @@ export default function Paywall({
         <p className="paywall-detail">{copy.detail}</p>
 
         {needsAccount ? (
-          <SignUpButton mode="modal">
+          <SignUpButton
+            mode="modal"
+            forceRedirectUrl={returnTo}
+            signInForceRedirectUrl={returnTo}
+          >
             <button className="btn btn-solid btn-lg" onClick={onSubscribe}>
               {copy.cta}
             </button>
@@ -70,8 +83,9 @@ export default function Paywall({
           <button
             className="btn btn-solid btn-lg"
             onClick={reason === "lookup_failed" ? onRetry : onSubscribe}
+            disabled={isPending}
           >
-            {copy.cta}
+            {isPending ? "Opening checkout…" : copy.cta}
           </button>
         )}
 

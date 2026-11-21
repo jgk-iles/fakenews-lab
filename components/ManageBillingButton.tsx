@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import { openBillingPortal } from "@/app/actions/billing";
 
 /**
@@ -31,13 +32,17 @@ import { openBillingPortal } from "@/app/actions/billing";
  * anything a user does while on your pages.
  */
 export default function ManageBillingButton() {
+  const [isPending, startTransition] = useTransition();
+
+  // In a transition so the action's redirect() to Stripe is a navigation,
+  // not an uncaught NEXT_REDIRECT.
   function onClick() {
-    openBillingPortal();
+    startTransition(() => openBillingPortal());
   }
 
   return (
-    <button className="btn btn-solid btn-lg" onClick={onClick}>
-      Manage billing
+    <button className="btn btn-solid btn-lg" onClick={onClick} disabled={isPending}>
+      {isPending ? "Opening billing…" : "Manage billing"}
     </button>
   );
 }
