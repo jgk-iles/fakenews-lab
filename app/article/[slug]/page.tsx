@@ -104,7 +104,11 @@ export default async function ArticlePage({
       )}
 
       {checkoutOutcome && (
-        <CheckoutReturnTracker outcome={checkoutOutcome} slug={article.slug} />
+        <CheckoutReturnTracker
+          outcome={checkoutOutcome}
+          surface="paywall"
+          slug={article.slug}
+        />
       )}
 
       <hr className="rule" />

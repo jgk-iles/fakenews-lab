@@ -526,3 +526,85 @@ code {
 
 .methods-list .btn { flex-shrink: 0; }
 .methods-list .btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* ── Subscribe landing page ───────────────────────────────────────────────── */
+
+.paywall-more {
+  margin: 1rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.paywall-more a { color: var(--accent); }
+
+.subscribe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: 3rem 4.5rem;
+  align-items: start;
+  max-width: 62rem;
+  margin: 1.5rem auto 0;
+}
+
+.subscribe-pitch {
+  padding-top: 0.4rem;
+  border-top: 3px solid var(--ink);
+}
+
+.subscribe-pitch .kicker { margin-top: 1rem; }
+
+.subscribe-return {
+  margin: 1.8rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+
+.subscribe-return a { color: var(--ink-soft); text-decoration: none; }
+.subscribe-return a:hover { color: var(--accent); }
+
+.plan {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  padding: 2rem 1.8rem;
+  text-align: center;
+}
+
+.plan-price {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.plan-price span {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+
+.plan-detail {
+  margin: 0 auto 1.4rem;
+  max-width: 26ch;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.plan-status {
+  margin: 0 0 1.2rem;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.plan-cta { width: 100%; }
+.plan .btn:disabled { opacity: 0.6; cursor: wait; }
+
+@media (max-width: 760px) {
+  .subscribe { grid-template-columns: 1fr; gap: 2rem; margin-top: 0; }
+}

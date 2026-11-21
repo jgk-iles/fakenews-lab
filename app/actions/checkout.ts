@@ -9,14 +9,47 @@ import { getStripeCustomerId } from "@/lib/db";
 import { getArticle } from "@/lib/articles";
 import { getEntitlement } from "@/lib/entitlements";
 import { getPostHog } from "@/lib/posthog-server";
+import {
+  isSubscribeSource,
+  subscribeHref,
+  type SubscribeEntry,
+} from "@/lib/subscribe-shared";
 
-export async function startCheckout(slug: string) {
+/**
+ * Where checkout was started from, which decides where Stripe sends the reader
+ * back to and what attribution is stamped on the subscription.
+ *
+ * - `paywall`: the Subscribe button on an article's paywall. Returns to the
+ *   article.
+ * - `subscribe_page`: the plan card on /subscribe. Returns to /subscribe with
+ *   the reader's original entry (masthead, a paywall's Learn more, or direct)
+ *   intact.
+ */
+export type CheckoutOrigin =
+  | { surface: "paywall"; slug: string }
+  | { surface: "subscribe_page"; entry: SubscribeEntry };
+
+/** Normalised attribution, as sent to PostHog and stored in Stripe metadata. */
+type Attribution = {
+  checkout_surface: CheckoutOrigin["surface"];
+  /** How the reader arrived. For `paywall` checkouts this is always `paywall`. */
+  entry_source: SubscribeEntry["source"];
+  /** The article involved, if any: the paywalled one, or the one Learn more came from. */
+  slug: string | null;
+};
+
+export async function startCheckout(origin: CheckoutOrigin) {
   const { userId } = await auth();
   if (!userId) throw new Error("not signed in");
 
   // Server actions are public endpoints, so check the argument: the slug ends
   // up in Stripe's redirect URLs.
-  if (!(await getArticle(slug))) throw new Error(`unknown article: ${slug}`);
+  const attribution = await validateOrigin(origin);
+
+  // Never sell a second subscription to someone who already has access. The
+  // paywall can't reach here in that state, but /subscribe is open to everyone.
+  const entitlement = await getEntitlement(userId);
+  if (entitlement.active) redirect("/account");
 
   const priceId = process.env.STRIPE_PRICE_ID;
   if (!priceId) throw new Error("STRIPE_PRICE_ID is not set");
@@ -24,7 +57,7 @@ export async function startCheckout(slug: string) {
   const user = await currentUser();
   const email = user?.primaryEmailAddress?.emailAddress;
 
-  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const siteOrigin = (await headers()).get("origin") ?? "http://localhost:3000";
 
   // Reuse this reader's Stripe customer if they've been here before.
   const existingCustomerId = await getUsableCustomerId(userId);
@@ -39,18 +72,62 @@ export async function startCheckout(slug: string) {
     // ★ THE IMPORTANT LINE ★
     client_reference_id: userId,
 
-    // Belt and braces: also stamp it on the subscription itself.
+    // Belt and braces: also stamp it on the subscription itself, alongside
+    // where the reader came from, so the webhook's `subscription_created` (and
+    // Stripe's own dashboard) can attribute the sale without a join.
     subscription_data: {
-      metadata: { clerk_user_id: userId },
+      metadata: { clerk_user_id: userId, ...attributionMetadata(attribution) },
     },
 
-    success_url: `${origin}/article/${slug}?checkout=success`,
-    // Marked so the return is distinguishable from an ordinary article visit.
-    cancel_url: `${origin}/article/${slug}?checkout=canceled`,
+    // Marked so the return is distinguishable from an ordinary visit.
+    success_url: `${siteOrigin}${returnPath(attribution, "success")}`,
+    cancel_url: `${siteOrigin}${returnPath(attribution, "canceled")}`,
   });
 
-  await captureCheckoutStarted(userId, slug, priceId, session.id);
+  await captureCheckoutStarted(userId, attribution, entitlement.reason, priceId, session.id);
   redirect(session.url!);
+}
+
+async function validateOrigin(origin: CheckoutOrigin): Promise<Attribution> {
+  async function checkSlug(slug: unknown): Promise<string> {
+    if (typeof slug !== "string" || !(await getArticle(slug))) {
+      throw new Error(`unknown article: ${String(slug)}`);
+    }
+    return slug;
+  }
+
+  if (origin?.surface === "paywall") {
+    const slug = await checkSlug(origin.slug);
+    return { checkout_surface: "paywall", entry_source: "paywall", slug };
+  }
+
+  if (origin?.surface === "subscribe_page") {
+    const { source, slug } = origin.entry ?? {};
+    if (!isSubscribeSource(source)) throw new Error(`unknown source: ${String(source)}`);
+    return {
+      checkout_surface: "subscribe_page",
+      entry_source: source,
+      slug: slug == null ? null : await checkSlug(slug),
+    };
+  }
+
+  throw new Error("unknown checkout origin");
+}
+
+// Built from the validated attribution, never from the raw argument.
+function returnPath(a: Attribution, outcome: "success" | "canceled") {
+  return a.checkout_surface === "paywall"
+    ? `/article/${a.slug}?checkout=${outcome}`
+    : subscribeHref({ source: a.entry_source, slug: a.slug }, { checkout: outcome });
+}
+
+// Stripe metadata values are strings, and an empty one deletes the key.
+function attributionMetadata(a: Attribution): Record<string, string> {
+  return {
+    checkout_surface: a.checkout_surface,
+    entry_source: a.entry_source,
+    ...(a.slug ? { entry_slug: a.slug } : {}),
+  };
 }
 
 // A stored customer ID can go stale: the customer was deleted, or the row was
@@ -82,21 +159,19 @@ async function getUsableCustomerId(userId: string): Promise<string | undefined> 
 // never blocks the reader from paying.
 async function captureCheckoutStarted(
   userId: string,
-  slug: string,
+  attribution: Attribution,
+  reason: string,
   priceId: string,
   checkoutSessionId: string,
 ) {
   try {
-    const [posthog, entitlement] = await Promise.all([
-      getPostHog(),
-      getEntitlement(userId),
-    ]);
+    const posthog = await getPostHog();
     await posthog.captureImmediate({
       event: "checkout_started",
       distinctId: userId,
       properties: {
-        slug,
-        reason: entitlement.reason,
+        ...attribution,
+        reason,
         price_id: priceId,
         stripe_checkout_session_id: checkoutSessionId,
       },

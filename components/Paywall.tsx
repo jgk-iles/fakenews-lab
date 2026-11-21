@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { SignUpButton } from "@clerk/nextjs";
 import { PAYWALL_COPY, type EntitlementReason } from "@/lib/entitlement-shared";
 import { useEffect, useTransition } from "react";
 import { usePostHog } from "@posthog/next";
 import { startCheckout } from "@/app/actions/checkout";
+import { PRICE_LINE, subscribeHref } from "@/lib/subscribe-shared";
 
 /**
  * Paywall presentation only: the server must withhold the paid article body.
@@ -32,6 +34,9 @@ export default function Paywall({
   // the front-page fallback, so the reader can go straight on to subscribe.
   const returnTo = `/article/${slug}`;
   const needsAccount = reason === "signed_out";
+  // Readers who'd be asked to pay can read the full pitch first. Not offered
+  // when the lookup failed: there's nothing to sell them, just a retry.
+  const offersLearnMore = reason !== "lookup_failed";
 
   useEffect(() => {
     if (reason === "lookup_failed") return;
@@ -53,7 +58,7 @@ export default function Paywall({
 
     // Inside a transition, so the action's redirect() to Stripe is handled as
     // a navigation. Called bare, it surfaces as an uncaught NEXT_REDIRECT.
-    startTransition(() => startCheckout(slug));
+    startTransition(() => startCheckout({ surface: "paywall", slug }));
   }
 
   function onRetry() {
@@ -89,8 +94,17 @@ export default function Paywall({
           </button>
         )}
 
+        {offersLearnMore && (
+          <p className="paywall-more">
+            <Link href={subscribeHref({ source: "paywall", slug })}>
+              Learn more
+            </Link>{" "}
+            about subscribing
+          </p>
+        )}
+
         <p className="paywall-fineprint">
-          £6 a month. Cancel any time.{" "}
+          {PRICE_LINE}{" "}
           <span className="debug">
             (reason: <code>{reason}</code>)
           </span>

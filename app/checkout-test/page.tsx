@@ -8,7 +8,10 @@ export default async function CheckoutTestPage() {
     notFound();
   }
 
-  const checkout = startCheckout.bind(null, (await getArticles())[0].slug);
+  const checkout = startCheckout.bind(null, {
+    surface: "paywall",
+    slug: (await getArticles())[0].slug,
+  });
 
   return (
     <main>
