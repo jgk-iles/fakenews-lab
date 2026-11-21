@@ -24,7 +24,14 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
-        <PostHogProvider clientOptions={{ api_host: "/ingest" }} bootstrapFlags>
+        <PostHogProvider
+          clientOptions={{
+            api_host: "/ingest",
+            capture_pageleave: true,
+            capture_performance: { web_vitals: true },
+          }}
+          bootstrapFlags
+        >
           <PostHogPageView captureRouteTemplate />
           <ClerkProvider appearance={appearance} localization={localization}>
             <PostHogIdentify />
