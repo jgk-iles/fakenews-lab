@@ -61,6 +61,47 @@ the Clerk flow once.
 
 ---
 
+## The newsroom: generated articles via Sanity
+
+New articles arrive on their own. Three pieces:
+
+```
+GitHub Actions (every 6h)  →  newsroom/generate.ts  →  Sanity (CMS)  →  lib/cms.ts  →  the site
+                               Claude writes one          private         60s cache
+                               article in house style     dataset
+```
+
+| Piece | Where | What it does |
+|---|---|---|
+| **Newsroom** | `newsroom/`, `.github/workflows/newsroom.yml` | Every 6 hours, picks the section that has gone longest without a story, asks Claude (Haiku 5.5 by default) for an article in the paper's voice, avoiding headlines already run, and creates it in Sanity |
+| **CMS** | Sanity, with a Studio config in `cms/` | Stores articles with the same teaser/body split as the seed data. Editors can fix or unpublish generated stories in the Studio |
+| **Site** | `lib/cms.ts`, `lib/articles.ts` | Merges Sanity articles with the eight seed articles, newest first. With no Sanity configured, or Sanity down, it serves the seeds only |
+
+The prompt (`newsroom/generate.ts`) keeps everything fictional: invented people, places and companies only, no real current events, and nothing a reader could mistake for real news.
+
+### Setting it up
+
+1. **Create a Sanity project** at sanity.io/manage (free tier is enough). Use dataset `production` and make it **private** (Datasets → production → Visibility). This matters: a public dataset serves the paywalled `body` to anyone who queries the API.
+2. **Create two API tokens** (API → Tokens): a **Viewer** token for the site, an **Editor** token for the newsroom.
+3. **Site env** (Vercel, then `vercel env pull .env.local`): `SANITY_API_PROJECT_ID`, `SANITY_API_DATASET`, `SANITY_API_READ_TOKEN=<viewer token>`. The Vercel Marketplace Sanity integration sets all three for you.
+4. **GitHub secrets** (repo Settings → Secrets and variables → Actions): `ANTHROPIC_API_KEY`, `SANITY_PROJECT_ID`, `SANITY_WRITE_TOKEN=<editor token>`. Optional variables: `SANITY_DATASET`, `NEWSROOM_MODEL`.
+5. **First article**: Actions → Newsroom → Run workflow. It shows on the front page within a minute.
+6. **Studio (optional)**: `cd cms && npm install && SANITY_STUDIO_PROJECT_ID=<id> npx sanity deploy` gives editors a hosted Studio.
+
+Run the newsroom locally:
+
+```bash
+cd newsroom && npm install
+ANTHROPIC_API_KEY=... node generate.ts --dry-run     # print an article, upload nothing
+ANTHROPIC_API_KEY=... SANITY_PROJECT_ID=... SANITY_WRITE_TOKEN=... node generate.ts --count 3
+```
+
+**Cost:** about 3k input and 1–2k output tokens per article. On Haiku 5.5 that is roughly $0.001 per article, or about $0.12 a month at four a day. Set `NEWSROOM_MODEL=claude-sonnet-5-5` for better jokes at about 20 times the cost.
+
+**Schedule:** the cron line in `.github/workflows/newsroom.yml` sets it (currently 01:17, 07:17, 13:17 and 19:17 UTC). GitHub can start scheduled runs a few minutes late, and stops them on repos with no commits for 60 days.
+
+---
+
 ## What's already decided (and why)
 
 ### Auth and entitlement are separate questions

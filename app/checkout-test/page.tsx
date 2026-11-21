@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { startCheckout } from "@/app/actions/checkout";
 import { getArticles } from "@/lib/articles";
 
-export default function CheckoutTestPage() {
+export default async function CheckoutTestPage() {
   if (process.env.NODE_ENV !== "development") {
     notFound();
   }
 
-  const checkout = startCheckout.bind(null, getArticles()[0].slug);
+  const checkout = startCheckout.bind(null, (await getArticles())[0].slug);
 
   return (
     <main>

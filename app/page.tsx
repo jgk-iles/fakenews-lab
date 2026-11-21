@@ -14,8 +14,8 @@ import { getArticles } from "@/lib/articles";
  * use Cache Components. For now, the priority is to get the paywall working.
  * See next.config.ts for why PPR is not enabled yet.
  */
-export default function Home() {
-  const articles = getArticles();
+export default async function Home() {
+  const articles = await getArticles();
   const [lead, ...rest] = articles;
 
   return (
