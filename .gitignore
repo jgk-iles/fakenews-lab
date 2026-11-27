@@ -45,3 +45,7 @@ next-env.d.ts
 # sanity studio
 /cms/dist/
 /cms/.sanity/
+
+# traffic simulator
+/simulator/.state/
+/simulator/*.report.json
