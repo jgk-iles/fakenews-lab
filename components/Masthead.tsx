@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Show, UserButton } from "@clerk/nextjs";
 import SignOut from "./SignOut";
-import { MastheadSignIn, MastheadSubscribe } from "./AuthButtons";
+import { MastheadSignIn } from "./AuthButtons";
+import { subscribeHref } from "@/lib/subscribe-shared";
 
 const SECTIONS = ["Politics", "Business", "Technology", "Science", "Culture"];
 
@@ -25,7 +26,13 @@ export default function Masthead() {
           */}
           <Show when="signed-out">
             <MastheadSignIn />
-            <MastheadSubscribe />
+            {/*
+              A plain link to the landing page, which carries the funnel from
+              here: its `subscribe_page_viewed` event records source=masthead.
+            */}
+            <Link href={subscribeHref({ source: "masthead", slug: null })} className="btn btn-solid">
+              Subscribe
+            </Link>
           </Show>
 
           <Show when="signed-in">

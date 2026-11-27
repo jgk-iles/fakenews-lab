@@ -1,10 +1,12 @@
 "use client";
 
-import { SignUpButton } from "@clerk/nextjs";
+import Link from "next/link";
+import { SignInButton } from "@clerk/nextjs";
 import { PAYWALL_COPY, type EntitlementReason } from "@/lib/entitlement-shared";
 import { useEffect, useTransition } from "react";
 import { usePostHog } from "@posthog/next";
 import { startCheckout } from "@/app/actions/checkout";
+import { PRICE_LINE, subscribeHref } from "@/lib/subscribe-shared";
 
 /**
  * Paywall presentation only: the server must withhold the paid article body.
@@ -28,10 +30,14 @@ export default function Paywall({
   const posthog = usePostHog();
   const [isPending, startTransition] = useTransition();
   const copy = PAYWALL_COPY[reason];
-  // Back to this article after signing up (or in) from the modal, instead of
-  // the front-page fallback, so the reader can go straight on to subscribe.
+  // Back to this article after signing in from the modal, instead of the
+  // front-page fallback.
   const returnTo = `/article/${slug}`;
   const needsAccount = reason === "signed_out";
+  // Signed-in readers who'd be asked to pay can read the full pitch first.
+  // Signed-out readers' main CTA already goes there, so they get a sign-in
+  // link instead. Not offered when the lookup failed: there's nothing to sell.
+  const offersLearnMore = !needsAccount && reason !== "lookup_failed";
 
   useEffect(() => {
     if (reason === "lookup_failed") return;
@@ -42,18 +48,11 @@ export default function Paywall({
     // This event is the denominator of your conversion rate. Fire it before
     // navigating away, not after — the redirect to Stripe will unload the page.
 
-    // Signed out: the surrounding <SignUpButton mode="modal"> opens the sign-up modal. It
-    // still runs this handler first, and startCheckout would throw without a
-    // user, so stop here.
     posthog.capture("subscribe_clicked", { slug, reason, source: "paywall" });
-    if (needsAccount) {
-      posthog.capture("auth_modal_opened", { mode: "sign_up", source: "paywall", slug });
-      return;
-    }
 
     // Inside a transition, so the action's redirect() to Stripe is handled as
     // a navigation. Called bare, it surfaces as an uncaught NEXT_REDIRECT.
-    startTransition(() => startCheckout(slug));
+    startTransition(() => startCheckout({ surface: "paywall", slug }));
   }
 
   function onRetry() {
@@ -70,15 +69,17 @@ export default function Paywall({
         <p className="paywall-detail">{copy.detail}</p>
 
         {needsAccount ? (
-          <SignUpButton
-            mode="modal"
-            forceRedirectUrl={returnTo}
-            signInForceRedirectUrl={returnTo}
+          // Signed out: show the offer, not an account wall. The landing page
+          // asks for an account only once they choose to pay.
+          <Link
+            href={subscribeHref({ source: "paywall", slug })}
+            className="btn btn-solid btn-lg"
+            onClick={() =>
+              posthog.capture("subscribe_clicked", { slug, reason, source: "paywall" })
+            }
           >
-            <button className="btn btn-solid btn-lg" onClick={onSubscribe}>
-              {copy.cta}
-            </button>
-          </SignUpButton>
+            {copy.cta}
+          </Link>
         ) : (
           <button
             className="btn btn-solid btn-lg"
@@ -89,8 +90,37 @@ export default function Paywall({
           </button>
         )}
 
+        {offersLearnMore && (
+          <p className="paywall-more">
+            <Link href={subscribeHref({ source: "paywall", slug })}>
+              Learn more
+            </Link>{" "}
+            about subscribing
+          </p>
+        )}
+
+        {needsAccount && (
+          <p className="paywall-more">
+            Already a subscriber?{" "}
+            <SignInButton
+              mode="modal"
+              forceRedirectUrl={returnTo}
+              signUpForceRedirectUrl={returnTo}
+            >
+              <button
+                className="link-button"
+                onClick={() =>
+                  posthog.capture("auth_modal_opened", { mode: "sign_in", source: "paywall", slug })
+                }
+              >
+                Sign in
+              </button>
+            </SignInButton>
+          </p>
+        )}
+
         <p className="paywall-fineprint">
-          £6 a month. Cancel any time.{" "}
+          {PRICE_LINE}{" "}
           <span className="debug">
             (reason: <code>{reason}</code>)
           </span>
