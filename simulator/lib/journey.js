@@ -251,10 +251,27 @@ async function scroll(page, px) {
   await page.evaluate((y) => window.scrollBy({ top: y, behavior: "smooth" }), px).catch(() => {});
 }
 
+const onSubscribePage = (page) => new URL(page.url()).pathname === "/subscribe";
+
+// What stands between the reader and the article, or null if nothing does.
+// On an article that's the paywall; on /subscribe it's the plan card, which
+// prints the same entitlement reason ("active" there means entitled).
 async function paywallReason(page) {
-  const paywall = page.locator(".paywall");
-  if (!(await paywall.isVisible().catch(() => false))) return null;
-  return (await paywall.locator(".debug code").textContent().catch(() => null))?.trim() || "unknown";
+  const gate = page.locator(onSubscribePage(page) ? ".plan" : ".paywall");
+  if (!(await gate.isVisible().catch(() => false))) return null;
+  const reason = (await gate.locator(".debug code").textContent().catch(() => null))?.trim() || "unknown";
+  return reason === "active" ? null : reason;
+}
+
+// The main call to action on the current page: the paywall's button, or the
+// plan card's on /subscribe.
+const ctaLocator = (page) => page.locator(onSubscribePage(page) ? ".plan .plan-cta" : ".paywall .btn-solid").first();
+
+// From /subscribe, follow its "Back to <article>" link.
+async function backToArticle(page) {
+  if (!onSubscribePage(page)) return;
+  await page.locator(".subscribe-return a").click();
+  await page.waitForURL(/\/article\//);
 }
 
 // Every bot runs on Chromium, including the ones reporting Safari. For a
@@ -321,14 +338,21 @@ async function atArticle(page, { chance, p, force, step, account, runId }) {
 
   if (reason === "signed_out") {
     if (!chance("subscribeSignedOut")) return {};
+    // The paywall's Subscribe links to the /subscribe landing page, whose
+    // Subscribe button opens the sign-up modal.
     await dwell(1, 4);
-    await page.locator(".paywall button.btn-solid").click();
+    await ctaLocator(page).click();
+    await page.waitForURL(/\/subscribe/);
+    step("subscribe_page");
+    await dwell(3, 10); // reading the pitch
+    await ctaLocator(page).click();
     step("subscribe_clicked");
     await dwell(2, 6);
 
     if (!(await clerkBot.ready()) || !chance("completeSignUp")) {
       await clerkBot.closeModal(page);
       step("abandoned_sign_up");
+      await backToArticle(page);
       return {};
     }
 
@@ -338,15 +362,22 @@ async function atArticle(page, { chance, p, force, step, account, runId }) {
     accounts.save(account);
     step("signed_up", res.via + (res.uiError ? ` ui-failed: ${res.uiError}` : ""));
 
+    // Sign-up returns to /subscribe, now offering Checkout.
     reason = await waitForReasonChange(page, "signed_out");
-    if (reason === null) return { account };
-    step("paywall", reason);
+    if (reason === null) {
+      await backToArticle(page);
+      return { account };
+    }
+    step(onSubscribePage(page) ? "plan" : "paywall", reason);
   }
 
   if (reason === "no_subscription" || reason === "canceled") {
-    if (!chance("subscribeSignedIn")) return { account };
+    if (!chance("subscribeSignedIn")) {
+      await backToArticle(page);
+      return { account };
+    }
     await dwell(1, 5);
-    await page.locator(".paywall button.btn-solid").click();
+    await ctaLocator(page).click();
     step("checkout_clicked");
     await page.waitForURL(/checkout\.stripe\.com/, { timeout: 45000 });
     await dwell(3, 10);
@@ -368,13 +399,20 @@ async function atArticle(page, { chance, p, force, step, account, runId }) {
             "  being forwarded (./dev.sh runs `stripe listen`)?\n",
         );
       }
-      if (reason === null) await readFull(page, step);
+      if (reason === null) {
+        // Checkout from /subscribe returns there; the article is one click back.
+        await backToArticle(page);
+        await readFull(page, step);
+      } else {
+        await backToArticle(page);
+      }
       return { account };
     }
     if (force.has("cancelCheckout") || u < pPay + p("cancelCheckout")) {
       await stripeBot.cancel(page);
       step("checkout_canceled");
       await dwell(2, 6);
+      await backToArticle(page);
       return { account };
     }
     step("checkout_abandoned");

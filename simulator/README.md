@@ -4,8 +4,8 @@ Scripted readers who click around The Daily Fabrication in real (headless) brows
 up with funnels, sessions and experiment results you can actually play with.
 
 Every visitor is a fresh Chromium context running one **persona**. It lands on the site, reads a few
-teasers, hits the paywall, and with configurable odds clicks Subscribe, signs up through the real
-Clerk modal, and pays on Stripe's test Checkout. Because it's a real browser, posthog-js, feature
+teasers, hits the paywall, and with configurable odds clicks through to the /subscribe page, signs up
+through the real Clerk modal, and pays on Stripe's test Checkout. Because it's a real browser, posthog-js, feature
 flags, `identify()` and the Stripe/Clerk webhooks all behave exactly as they do for people.
 
 ```
