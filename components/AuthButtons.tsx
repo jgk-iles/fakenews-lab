@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { SignInButton, SignUpButton } from "@clerk/nextjs";
+import { SignInButton } from "@clerk/nextjs";
 import { usePostHog } from "@posthog/next";
 
 /**
@@ -15,7 +15,8 @@ function useReturnTo() {
 }
 
 /**
- * The masthead's signed-out buttons, with funnel events.
+ * The masthead's sign-in button, with a funnel event. (Its Subscribe button is
+ * a plain link to /subscribe, in Masthead.tsx.)
  *
  * Since sign-in and sign-up moved into Clerk modals there is no pageview for
  * either step, so opening the modal has to be captured explicitly. Clerk's
@@ -35,23 +36,5 @@ export function MastheadSignIn() {
         Sign in
       </button>
     </SignInButton>
-  );
-}
-
-export function MastheadSubscribe() {
-  const posthog = usePostHog();
-  const returnTo = useReturnTo();
-  return (
-    <SignUpButton mode="modal" forceRedirectUrl={returnTo} signInForceRedirectUrl={returnTo}>
-      <button
-        className="btn btn-solid"
-        onClick={() => {
-          posthog.capture("subscribe_clicked", { source: "masthead", reason: "signed_out" });
-          posthog.capture("auth_modal_opened", { mode: "sign_up", source: "masthead" });
-        }}
-      >
-        Subscribe
-      </button>
-    </SignUpButton>
   );
 }

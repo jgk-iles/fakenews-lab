@@ -139,6 +139,10 @@ export async function handleCheckoutCompleted(
         currency,
         product_id,
         price_id,
+        // Stamped by app/actions/checkout.ts; absent on older subscriptions.
+        checkout_surface: sub.metadata?.checkout_surface ?? null,
+        entry_source: sub.metadata?.entry_source ?? null,
+        slug: sub.metadata?.entry_slug ?? null,
         $set: { subscription_status: sub.status },
       },
     });
