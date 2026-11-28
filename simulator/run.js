@@ -82,6 +82,7 @@ async function main() {
       const persona = pick();
       const res = await visit(browser, persona, {
         runId,
+        label: `#${n}`,
         baseUrl,
         force: opts.force,
         showEvents: opts.showEvents,

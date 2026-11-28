@@ -60,10 +60,12 @@ async function visit(browser, personaName, options = {}) {
   const log = options.log || (() => {});
   const emit = options.emit || (() => {});
   const steps = [];
+  // Prefix for log lines, so parallel visitors can be told apart.
+  const who = options.label ? `${options.label} ${personaName}` : personaName;
   const step = (name, detail) => {
     steps.push(detail ? `${name}(${detail})` : name);
     emit(name);
-    log(`  ${personaName}: ${name}${detail ? ` ${detail}` : ""}`);
+    log(`  ${who}: ${name}${detail ? ` ${detail}` : ""}`);
   };
 
   const { device, opts } = deviceOptions(persona.device);
@@ -96,7 +98,7 @@ async function visit(browser, personaName, options = {}) {
       seen.add(e.uuid);
       events.sent++;
       if (!e.properties?.synthetic) events.untagged++;
-      if (options.showEvents) log(`    ↳ posthog: ${e.event}${e.properties?.synthetic ? "" : " (UNTAGGED)"}`);
+      if (options.showEvents) log(`  ${who}:   ↳ posthog ${e.event}${e.properties?.synthetic ? "" : " (UNTAGGED)"}`);
     }
   });
 
