@@ -7,8 +7,15 @@
  */
 async function pay(page, rand) {
   await page.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 });
-  if (!/\/c\/pay\/cs_test_/.test(page.url())) {
-    throw new Error("Checkout is not a test-mode session; refusing to enter card details.");
+  // Stripe can pass through an intermediate URL first; wait for the session id.
+  await page.waitForURL(/cs_(test|live)_/, { timeout: 15000 }).catch(() => {});
+  const url = page.url();
+  if (/cs_live_/.test(url)) {
+    throw new Error("Checkout is a LIVE session; refusing to enter card details.");
+  }
+  if (!/cs_test_/.test(url)) {
+    const { origin, pathname } = new URL(url);
+    throw new Error(`Can't confirm Checkout is in test mode (no cs_test_ id in ${origin}${pathname.slice(0, 60)}); not entering card details.`);
   }
 
   // With more than one payment method on, card sits in an accordion.
