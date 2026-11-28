@@ -31,8 +31,14 @@ The simulator reads Clerk keys from the app's `.env.local`, so there's nothing e
 Then start the site the usual way, in another terminal:
 
 ```bash
-./dev.sh     # Next on :3001, plus the Stripe and Clerk webhook listeners
+./dev.sh --prod   # production build on :3001, plus the Stripe and Clerk webhook listeners
 ```
+
+Use `--prod` when you want accurate event counts. Plain `./dev.sh` runs `next dev`, where React's
+Strict Mode runs each effect twice, so every `$pageview` and `paywall_shown` is sent twice. Funnels
+and experiment results are still right (PostHog counts each person once per step), but event totals
+are doubled. `--prod` also switches simulator traffic on for the build. Rebuilds take a minute, so
+plain `./dev.sh` is fine for quick checks.
 
 The webhook listeners matter: without `stripe listen`, bots pay, but their subscription never
 activates, and `subscription_created` / `signed_up` never reach PostHog.
