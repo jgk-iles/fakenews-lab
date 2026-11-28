@@ -257,16 +257,34 @@ async function paywallReason(page) {
   return (await paywall.locator(".debug code").textContent().catch(() => null))?.trim() || "unknown";
 }
 
+// Every bot runs on Chromium, including the ones reporting Safari. For a
+// Safari user agent, Clerk's server-side handshake sets SameSite=None cookies
+// without Secure (real Safari rejects Secure cookies on http://localhost), and
+// Chromium drops them. So once the 60-second session token has expired, e.g.
+// after a minute on Stripe Checkout, the server sees a Safari bot as signed out.
+// clerk-js sets its own cookies in a form Chromium keeps, so have it mint a
+// fresh token before reloading.
+async function refreshClerkSession(page) {
+  await page
+    .waitForFunction(() => window.Clerk?.loaded, null, { timeout: 5000 })
+    .then(() => page.evaluate(() => window.Clerk.session?.getToken({ skipCache: true })))
+    .catch(() => {});
+}
+
 // Wait for the server-rendered paywall to change from `from` (e.g. after
-// signing in), reloading once if a client-side redirect didn't refresh it.
+// signing in), reloading once if a client-side redirect didn't refresh it or
+// the session went stale.
 async function waitForReasonChange(page, from, ms = 8000) {
   const deadline = Date.now() + ms;
   let reloaded = false;
   while (Date.now() < deadline) {
     const reason = await paywallReason(page);
-    if (reason !== from) return reason;
-    if (!reloaded && Date.now() > deadline - ms / 2) {
+    // Signed in, then "signed_out": the session cookie went stale (see above).
+    const stale = reason === "signed_out" && from !== "signed_out";
+    if (reason !== from && !stale) return reason;
+    if (!reloaded && (stale || Date.now() > deadline - ms / 2)) {
       reloaded = true;
+      await refreshClerkSession(page);
       await page.reload();
     }
     await sleep(500);
@@ -276,17 +294,21 @@ async function waitForReasonChange(page, from, ms = 8000) {
 
 let warnedNoWebhook = false;
 
+/** Entitled: read the whole article. */
+async function readFull(page, step) {
+  const minutes = Number((await page.locator(".byline").textContent()).match(/(\d+) min read/)?.[1] || 3);
+  step("read_full");
+  for (let i = 0; i < 4; i++) {
+    await sleep(Math.min(120, minutes * 60 * between(0.3, 1)) * 250 * config.speed);
+    await scroll(page, between(400, 1200));
+  }
+}
+
 async function atArticle(page, { chance, p, force, step, account, runId }) {
   let reason = await paywallReason(page);
 
   if (reason === null) {
-    // Entitled: read the whole thing.
-    const minutes = Number((await page.locator(".byline").textContent()).match(/(\d+) min read/)?.[1] || 3);
-    step("read_full");
-    for (let i = 0; i < 4; i++) {
-      await sleep(Math.min(120, minutes * 60 * between(0.3, 1)) * 250 * config.speed);
-      await scroll(page, between(400, 1200));
-    }
+    await readFull(page, step);
     return {};
   }
 
@@ -342,11 +364,11 @@ async function atArticle(page, { chance, p, force, step, account, runId }) {
       if (reason !== null && !warnedNoWebhook) {
         warnedNoWebhook = true;
         console.error(
-          "\n[simulator] Paid, but the article is still paywalled. Is the Stripe webhook\n" +
+          `\n[simulator] Paid, but the article is still paywalled (paywall: ${reason}). Is the Stripe webhook\n` +
             "  being forwarded (./dev.sh runs `stripe listen`)?\n",
         );
       }
-      if (reason === null) await dwell(5, 20);
+      if (reason === null) await readFull(page, step);
       return { account };
     }
     if (force.has("cancelCheckout") || u < pPay + p("cancelCheckout")) {

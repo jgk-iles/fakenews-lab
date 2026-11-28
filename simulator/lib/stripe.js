@@ -18,28 +18,61 @@ async function pay(page, rand) {
     throw new Error(`Can't confirm Checkout is in test mode (no cs_test_ id in ${origin}${pathname.slice(0, 60)}); not entering card details.`);
   }
 
-  // With more than one payment method on, card sits in an accordion.
-  const cardTab = page.locator('[data-testid="card-accordion-item-button"]');
-  if (await cardTab.isVisible({ timeout: 5000 }).catch(() => false)) await cardTab.click();
-
+  const form = await findCardForm(page);
   const type = (selector, text) =>
-    page.locator(selector).pressSequentially(text, { delay: 30 + rand() * 50 });
+    form.locator(selector).pressSequentially(text, { delay: 30 + rand() * 50 });
 
-  await page.locator("#cardNumber").waitFor({ timeout: 20000 });
-  await type("#cardNumber", "4242424242424242");
-  await type("#cardExpiry", "1234");
-  await type("#cardCvc", "123");
-  await type("#billingName", "Sim Reader");
-
-  const postal = page.locator("#billingPostalCode");
-  if (await postal.isVisible().catch(() => false)) await postal.fill("SW1A 1AA");
-
-  // Don't sign the bot up for Stripe Link.
-  const link = page.locator("#enableStripePass");
-  if (await link.isChecked().catch(() => false)) await link.uncheck().catch(() => {});
-
-  await page.locator('button[type="submit"].SubmitButton, button.SubmitButton').first().click();
+  if (form.layout === "elements") {
+    // Current Checkout: the form lives in a Stripe Elements iframe.
+    await type("#payment-numberInput", "4242424242424242");
+    await type("#payment-expiryInput", "1234");
+    await type("#payment-cvcInput", "123");
+    const name = form.locator("#payment-nameInput");
+    if (await name.isVisible().catch(() => false)) await type("#payment-nameInput", "Sim Reader");
+    const country = form.locator("#payment-countryInput");
+    if (await country.isVisible().catch(() => false)) await country.selectOption("GB").catch(() => {});
+    const postal = form.locator("#payment-postalCodeInput");
+    if (await postal.isVisible().catch(() => false)) await postal.fill("SW1A 1AA");
+    // Don't sign the bot up for Stripe Link.
+    const link = form.locator("#payment-linkOptInInput");
+    if (await link.isChecked().catch(() => false)) await link.uncheck().catch(() => {});
+    await form.locator('[data-testid="payment-form-submit-button"]').click();
+  } else {
+    // Older Checkout layout: inputs directly on the page.
+    await type("#cardNumber", "4242424242424242");
+    await type("#cardExpiry", "1234");
+    await type("#cardCvc", "123");
+    await type("#billingName", "Sim Reader");
+    const postal = page.locator("#billingPostalCode");
+    if (await postal.isVisible().catch(() => false)) await postal.fill("SW1A 1AA");
+    const link = page.locator("#enableStripePass");
+    if (await link.isChecked().catch(() => false)) await link.uncheck().catch(() => {});
+    await page.locator('button[type="submit"].SubmitButton, button.SubmitButton').first().click();
+  }
   await page.waitForURL(/checkout=success/, { timeout: 60000 });
+}
+
+/**
+ * Finds the card form. Checkout now renders it inside a Stripe Elements
+ * iframe (#payment-numberInput); older sessions put #cardNumber on the page.
+ * Opens the card accordion first when several payment methods are on.
+ */
+async function findCardForm(page) {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) {
+      const accordion = frame.locator('[data-testid="card-accordion-item-button"], button[value="card"]').first();
+      if (await accordion.isVisible().catch(() => false)) await accordion.click().catch(() => {});
+      if (await frame.locator("#payment-numberInput").isVisible().catch(() => false)) {
+        return { layout: "elements", locator: (sel) => frame.locator(sel) };
+      }
+      if (await frame.locator("#cardNumber").isVisible().catch(() => false)) {
+        return { layout: "legacy", locator: (sel) => frame.locator(sel) };
+      }
+    }
+    await page.waitForTimeout(500);
+  }
+  throw new Error("Couldn't find Stripe Checkout's card form (no #payment-numberInput or #cardNumber).");
 }
 
 /** Clicks Stripe's back link, which goes to the cancel_url. */
