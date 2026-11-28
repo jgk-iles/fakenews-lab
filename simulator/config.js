@@ -87,7 +87,14 @@ module.exports = {
   //     control: {},
   //     test: { subscribeSignedOut: 1.3 },
   //   },
-  experiments: {},
+  experiments: {
+    // PostHog experiment "Paywall copy (simulated)": the true effect is +30%
+    // paywall Subscribe clicks from signed-out readers in the test variant.
+    "paywall-copy": {
+      control: {},
+      test: { subscribeSignedOut: 1.3 },
+    },
+  },
 
   // ── Accounts ──────────────────────────────────────────────────────────────
   // Simulated sign-ups use Clerk test emails: any address containing
