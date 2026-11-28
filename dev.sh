@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Local development: Next.js dev server + Stripe and Clerk webhook listeners.
 # Usage: ./dev.sh        (Ctrl-C stops all three)
+#        ./dev.sh --prod   production build instead of `next dev`, for the traffic
+#                          simulator (simulator/): no doubled events from React
+#                          Strict Mode, and simulator traffic switched on
 set -uo pipefail
 cd "$(dirname "$0")"
 
@@ -32,7 +35,16 @@ trap 'trap - EXIT INT TERM; kill 0 2>/dev/null' EXIT INT TERM
 
 prefix() { sed -u "s/^/[$1] /"; }
 
-npx next dev -p "$PORT" 2>&1 | prefix next &
+if [[ ${1:-} == --prod ]]; then
+  # Overrides .env.local, and must be set at build time: Next bakes
+  # NEXT_PUBLIC_* values into the client bundle.
+  export NEXT_PUBLIC_SIMULATOR_ENABLED=true
+  npx next build 2>&1 | prefix build
+  [[ ${PIPESTATUS[0]} -eq 0 ]] || { echo "Build failed." >&2; exit 1; }
+  npx next start -p "$PORT" 2>&1 | prefix next &
+else
+  npx next dev -p "$PORT" 2>&1 | prefix next &
+fi
 
 stripe listen --api-key "$STRIPE_SECRET_KEY" \
   --events "$STRIPE_EVENTS" \

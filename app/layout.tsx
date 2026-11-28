@@ -5,6 +5,7 @@ import { getEntitlement } from "@/lib/entitlements";
 import Masthead from "@/components/Masthead";
 import PastDueBanner from "@/components/PastDueBanner";
 import PostHogIdentify from "@/components/PostHogIdentify";
+import SimulatorTag from "@/components/SimulatorTag";
 import { appearance, localization } from "@/lib/clerk-appearance";
 import "./globals.css";
 import { PostHogProvider, PostHogPageView } from "@posthog/next";
@@ -32,6 +33,8 @@ export default async function RootLayout({
           }}
           bootstrapFlags
         >
+          {/* Before PostHogPageView: tags simulator traffic before the first $pageview. */}
+          <SimulatorTag />
           <PostHogPageView captureRouteTemplate />
           <ClerkProvider appearance={appearance} localization={localization}>
             <PostHogIdentify />

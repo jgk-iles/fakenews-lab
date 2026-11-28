@@ -1,0 +1,54 @@
+# Simulated traffic for The Daily Fabrication.
+#
+#   npm run traffic                      # the phases below, against localhost:3001
+#   npx artillery run artillery.yml --target https://your-preview.vercel.app
+#
+# Each arriving "virtual user" is one visitor: a fresh browser context running
+# one persona's journey (lib/journey.js). Funnel rates, personas and A/B test
+# effects are in config.js; this file only says how many visitors arrive, when,
+# and in what mix.
+config:
+  target: http://localhost:3001
+  processor: ./processor.js
+  phases:
+    # Gentle start: next dev compiles each route on its first request.
+    - name: warm-up
+      duration: 60
+      arrivalRate: 1
+      maxVusers: 3
+    # One new visitor a second. A visit lasts ~10s to a couple of minutes
+    # (sign-up + checkout), so up to 12 browsers run at once; arrivals beyond
+    # that are skipped (vusers.skipped in the report). Each is ~100 MB of RAM.
+    - name: steady
+      duration: 600
+      arrivalRate: 1
+      maxVusers: 12
+  engines:
+    playwright:
+      aggregateByName: true
+      defaultNavigationTimeout: 60
+      launchOptions:
+        headless: true
+
+scenarios:
+  # weight = share of arriving visitors
+  - name: mobile-social
+    weight: 5
+    engine: playwright
+    testFunction: mobileSocial
+  - name: desktop-direct
+    weight: 3
+    engine: playwright
+    testFunction: desktopDirect
+  - name: search
+    weight: 3
+    engine: playwright
+    testFunction: search
+  - name: newsletter
+    weight: 2
+    engine: playwright
+    testFunction: newsletter
+  - name: returning
+    weight: 1
+    engine: playwright
+    testFunction: returning

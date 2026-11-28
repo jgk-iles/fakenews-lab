@@ -1,0 +1,16 @@
+{
+  "name": "fakenews-lab-simulator",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@clerk/backend": "^3.33.1",
+    "@clerk/testing": "^2.3.9",
+    "artillery": "^2.0.34",
+    "playwright": "^1.62.1"
+  },
+  "scripts": {
+    "traffic": "artillery run artillery.yml",
+    "visitors": "node run.js",
+    "cleanup": "node cleanup.js"
+  }
+}

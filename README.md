@@ -229,6 +229,14 @@ problems with different fixes.
 
 ---
 
+## Simulated traffic
+
+`simulator/` drives scripted readers through the site in headless browsers (Playwright, with
+Artillery for sustained load), so PostHog has funnels and experiments to look at. The bots read,
+hit the paywall, sign up with Clerk test emails, and pay with Stripe test cards. The funnel odds,
+personas and A/B test effects are all in `simulator/config.js`. Bot events are tagged
+`synthetic = true`. See `simulator/README.md`.
+
 ## Notes
 
 - **Clerk** is running on a keyless development app created by `npx clerk@latest init`. It works as
