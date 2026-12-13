@@ -121,13 +121,16 @@ function validate(d: Draft): string | null {
 async function write(section: string, recentHeadlines: string[]): Promise<Draft> {
   const today = new Date().toISOString().slice(0, 10);
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  const MAX_ATTEMPTS = 4;
+  let feedback = "";
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const response = await client.messages.parse({
       model: MODEL,
       max_tokens: 16000,
       output_config: { effort: "medium", format: zodOutputFormat(Draft) },
       system: SYSTEM,
-      messages: [{ role: "user", content: brief(section, today, recentHeadlines) }],
+      messages: [{ role: "user", content: brief(section, today, recentHeadlines) + feedback }],
     });
 
     // A declined request just gets another go with a fresh premise; if both
@@ -150,8 +153,9 @@ async function write(section: string, recentHeadlines: string[]): Promise<Draft>
       return draft;
     }
     console.warn(`attempt ${attempt}: rejected draft (${problem}), retrying`);
+    feedback = `\n\nYour previous draft was rejected: ${problem}. Return exactly 2 teaser paragraphs and 5 to 8 body paragraphs, each as its own separate array item (never one item containing several paragraphs).`;
   }
-  throw new Error("no usable draft after 2 attempts");
+  throw new Error(`no usable draft after ${MAX_ATTEMPTS} attempts`);
 }
 
 // ─── Filing ──────────────────────────────────────────────────────────────────
